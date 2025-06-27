@@ -1,0 +1,241 @@
+{
+  "config": {
+    "user": {
+      "phone": "18347380230",
+      "password": "Jjr198307"
+    },
+    "clockIn": {
+      "mode": "daily",
+      "location": {
+        "address": "四川省 · 成都市 · 高新区 · 在科创十一街附近",
+        "latitude": "30.559925",
+        "longitude": "104.093021",
+        "province": "四川省",
+        "city": "成都市",
+        "area": "高新区"
+      },
+      "imageCount": 0,
+      "description": [
+        "今天天气不错",
+        "今天天气很好",
+        "今天天气不太好"
+      ],
+      "specialClockIn": false,
+      "customDays": [
+        1,
+        3,
+        5
+      ]
+    },
+    "reportSettings": {
+      "daily": {
+        "enabled": true,
+        "imageCount": 0
+      },
+      "weekly": {
+        "enabled": true,
+        "imageCount": 0,
+        "submitTime": 4
+      },
+      "monthly": {
+        "enabled": false,
+        "imageCount": 0,
+        "submitTime": 29
+      }
+    },
+    "ai": {
+      "model": "gpt-4o-mini",
+      "apikey": "sk-osdhgosdipghpsdgjiosfvinoips",
+      "apiUrl": "https://api.openai.com/"
+    },
+    "pushNotifications": [
+      {
+        "type": "Server",
+        "enabled": true,
+        "sendKey": "your_key"
+      },
+      {
+        "type": "PushPlus",
+        "enabled": true,
+        "token": "your_token"
+      },
+      {
+        "type": "AnPush",
+        "enabled": true,
+        "token": "your_token",
+        "channel": "通道ID,多个用英文逗号隔开",
+        "to": "根据官方文档获取"
+      },
+      {
+        "type": "WxPusher",
+        "enabled": true,
+        "spt": "your_spt"
+      },
+      {
+        "type": "SMTP",
+        "enabled": true,
+        "host": "smtp服务地址",
+        "port": 465,
+        "username": "发件人邮箱",
+        "password": "smtp密码",
+        "from": "发件人名称",
+        "to": "收件人邮箱"
+      }
+    ],
+    "device": "{brand: TA J20, systemVersion: 17, Platform: Android, isPhysicalDevice: true, incremental: K23V10A}"
+  },
+  "userInfo": {
+    "authType": 2,
+    "expiredTime": 2066292239000,
+    "gender": 0,
+    "headImg": "f005585371b08470a447374c1a8e85c7.png",
+    "isAccount": 0,
+    "moguNo": "9250797",
+    "msgConfig": {},
+    "neteaseImId": "985cf19edd684db2815c5c6c9f3e2b18",
+    "nikeName": "贾敬然",
+    "orgJson": {
+      "classId": "cd1ffef65e573632c6ae06e396b801ae",
+      "className": "大数据与会计223050班",
+      "depId": "ed0fbf8eebf42f0f3151522d4d28b66c",
+      "depName": "经济管理系",
+      "grade": "2022",
+      "majorField": "",
+      "majorId": "27c7759e1e38d4b63cdb732f30b14556",
+      "majorName": "大数据与会计",
+      "schoolId": "2f0d19cbdaac292aaf453907a2d71ae0",
+      "schoolName": "包头轻工职业技术学院",
+      "snowFlakeId": "141345300945178624",
+      "studentId": "4dff102515ffb0ac6a44e5251326c07e",
+      "studentNumber": "22152323111117",
+      "userName": "贾敬然"
+    },
+    "phone": "18347380230",
+    "roleGroup": [
+      {
+        "currPage": 1,
+        "orderBy": "create_time",
+        "pageSize": 10,
+        "roleId": "1123121137695158273",
+        "roleKey": "student",
+        "roleLevel": "0",
+        "roleName": "学生",
+        "sort": "desc",
+        "totalCount": 0,
+        "totalPage": 0
+      }
+    ],
+    "roleId": "1123121137695158273",
+    "roleKey": "student",
+    "roleLevel": "0",
+    "roleName": "学生",
+    "token": "eyJhbGciOiJIUzUxMiJ9.eyJpc3MiOiJtb2d1ZGluZy11c2VyIiwic3ViIjoie1wibG9naW5UeXBlXCI6XCJhbmRyb2lkXCIsXCJ1c2VySWRcIjoxMDcxMTcyMTd9IiwiYXVkIjoibW9ndWRpbmciLCJleHAiOjIwNjYyOTIyMzksIm5iZiI6MTc1MDY3MjEzOSwiaWF0IjoxNzUwNjczMDM5fQ.ZfQ4KSqnDNFmB_V8AvYGfBkk-Dr7XWwPxMR2TAH4-hkdoC0JC63rQCxzVJLMJEF_PWvJtgchgSdTYKQ8q0JFCQ",
+    "userId": "107117217",
+    "userType": "student"
+  },
+  "planInfo": {
+    "totalCount": 0,
+    "pageSize": 10,
+    "totalPage": 0,
+    "currPage": 1,
+    "isDeleted": null,
+    "createBy": null,
+    "modifiedBy": null,
+    "createTime": null,
+    "modifiedTime": null,
+    "createByName": null,
+    "modifiedByName": null,
+    "orderBy": "create_time",
+    "sort": "desc",
+    "planId": "0505627f18c3ea4f4fc97c5a547be1ff",
+    "schoolId": null,
+    "depId": null,
+    "depName": null,
+    "planName": "2022级大数据与会计2024-2025实习学年第二学期岗位实习",
+    "planNumber": null,
+    "planLevel": null,
+    "planGrades": null,
+    "type": "GW_PRACTICE",
+    "startTime": "2025-01-15 00:00:00",
+    "endTime": "2025-06-25 00:00:00",
+    "subsidy": null,
+    "description": null,
+    "planState": null,
+    "backup": null,
+    "isSign": 1,
+    "isAuto": "0",
+    "batchId": "13286786",
+    "practiceStus": null,
+    "snowFlakeId": null,
+    "batchName": "2024-2025",
+    "planPaper": {
+      "isDeleted": 0,
+      "createTime": "2025-01-08 19:53:23",
+      "planPaperId": "16ec015fe57dbd006a568e23ba6cb35f",
+      "planId": "0505627f18c3ea4f4fc97c5a547be1ff",
+      "dayPaperNum": 0,
+      "weekPaperNum": 200,
+      "monthPaperNum": 0,
+      "summaryPaperNum": 1000,
+      "weekReportCount": 24,
+      "paperReportCount": 0,
+      "monthReportCount": 0,
+      "summaryReportCount": 1,
+      "maxDayNum": 8000,
+      "maxWeekNum": 8000,
+      "maxMonthNum": 8000,
+      "maxSummaryNum": 8000,
+      "snowFlakeId": 141345300945178624,
+      "dayPaper": false,
+      "weekPaper": true,
+      "monthPaper": false,
+      "summaryPaper": true
+    },
+    "planPaperMap": null,
+    "attachments": null,
+    "planMajors": null,
+    "planClasses": null,
+    "planAppraiseItem": null,
+    "planAppraiseItemDtos": null,
+    "planAppraiseItemEntities": null,
+    "majorNames": null,
+    "createName": "冯捍伟",
+    "attachmentNum": 1,
+    "planIds": null,
+    "signCount": null,
+    "auditState": null,
+    "majorTeacher": null,
+    "majorId": null,
+    "majorName": null,
+    "majorField": null,
+    "semester": null,
+    "planExtra": null,
+    "majorTeacherId": null,
+    "isSysDefault": 0,
+    "internshipForm": null,
+    "teacherName": "6ca1b098408ba904b53652919c6fe4ce",
+    "teacherId": null,
+    "mobile": "e47db8bc1bb54169d9583f594a5fdb4f",
+    "isCopyAllocate": null,
+    "isCopy": null,
+    "isShowUpDel": null,
+    "isBuyInsurance": null,
+    "stuItemIds": null,
+    "selfMultiple": null,
+    "schoolTeacher": null,
+    "companyMultiple": null,
+    "multipleTheory": null,
+    "practiceState": 3,
+    "aboutType": null,
+    "practiceTeas": null,
+    "practiceStateNum": null,
+    "programId": null,
+    "attachmentsList": null,
+    "isTalentPlan": null,
+    "comment": null,
+    "auditName": null,
+    "isApply": 0,
+    "levelEntity": null,
+    "insuranceList": null
+  }
+}
