@@ -7,6 +7,7 @@ from logger import logger
 from app.schemas import BaseResponse
 from coreApi.FileUploadApi import upload
 from coreApi.MainLogicApi import ApiClient
+from llm.qwen_llm import QwenLLM
 from util.ClockUtil import perform_clock_in, submit_daily_report, submit_weekly_report, submit_monthly_report
 from util.Config import ConfigManager
 from logger import logger
@@ -26,6 +27,18 @@ async def read_users(
         "query": test_query,
         "body": item,
         "header": sessionId
+    })
+
+
+@router.post("/test_ai")
+async def test_id(
+        test_query=Query(None)
+):
+    llm = QwenLLM(api_key="sk-02bd21ded17c4dbba4c345fc4965534c")
+    content = llm.llm_response(test_query)
+    return BaseResponse.success({
+        "query": test_query,
+        "content": content
     })
 
 
