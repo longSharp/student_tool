@@ -9,6 +9,7 @@ from coreApi.FileUploadApi import upload
 from coreApi.MainLogicApi import ApiClient
 from util.ClockUtil import perform_clock_in, submit_daily_report, submit_weekly_report, submit_monthly_report
 from util.Config import ConfigManager
+from logger import logger
 
 router = APIRouter(prefix="/gxy", tags=["gonxueyun"], dependencies=[Depends(verify_token)])
 
@@ -32,6 +33,7 @@ async def read_users(
 async def login(
         user=Body(...)
 ):
+    logger.info(f"开始登入...")
     try:
         config = {
             "config": {
@@ -61,6 +63,7 @@ async def upload_img(
         snowFlakeId=Query(None),
         roleKey=Query(None),
         userId=Query(None)):
+    logger.info(f"开始上传...")
     try:
         config = {
             "config": {
@@ -87,6 +90,7 @@ async def upload_img(
 @router.post("/clock_in")
 async def clock_in(
         config=Body(...)):
+    logger.info(f"开始打卡...")
     try:
         conf = ConfigManager(config=config)
         api_client = ApiClient(conf)
@@ -105,15 +109,19 @@ async def clock_in(
 async def clock_report(
         report_type: Literal["day", "week", "month"] = Query(None),
         config=Body(...)):
+    logger.info(f"开始报告...")
     try:
         conf = ConfigManager(config=config)
         api_client = ApiClient(conf)
         resp = {}
         if report_type == "day":
+            logger.info(f"开始日报...")
             resp = submit_daily_report(api_client, conf)
         if report_type == "week":
+            logger.info(f"开始周报...")
             resp = submit_weekly_report(api_client, conf)
         if report_type == "month":
+            logger.info(f"开始月报...")
             resp = submit_monthly_report(api_client, conf)
         if resp["status"] != "success":
             return BaseResponse.error(-1, resp["message"])
