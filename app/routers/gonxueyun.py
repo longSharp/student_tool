@@ -1,9 +1,8 @@
 import json
 from typing import List, Literal
 
-from fastapi import APIRouter, Path, Query, Body, Header, Depends, File
+from fastapi import APIRouter, Path, Query, Body, Header, Depends, File, Request
 from app.dependencies import verify_token
-from logger import logger
 from app.schemas import BaseResponse
 from coreApi.FileUploadApi import upload
 from coreApi.MainLogicApi import ApiClient
@@ -39,6 +38,23 @@ async def test_id(
     return BaseResponse.success({
         "query": test_query,
         "content": content
+    })
+
+
+@router.get("/get_ip")
+async def get_ip(request: Request):
+    forwarded = request.headers.get("X-Forwarded-For")
+    client_ip2 = request.client.host
+    real_ip = ""
+    if forwarded:
+        client_ip1 = forwarded.split(",")[0]
+    else:
+        real_ip = request.headers.get("X-Real-IP")
+        client_ip1 = real_ip or request.client.host
+    return BaseResponse.success({
+        "real_ip": real_ip,
+        "client_ip1": client_ip1,
+        "client_ip2": client_ip2
     })
 
 

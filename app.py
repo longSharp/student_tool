@@ -1,7 +1,6 @@
 from fastapi import FastAPI
 from app.exceptions import register_exception_handlers, CustomException
 from app.routers import gonxueyun
-from app.schemas import BaseResponse
 
 app = FastAPI()
 register_exception_handlers(app)  # 注册异常拦截器
