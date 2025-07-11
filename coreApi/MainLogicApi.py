@@ -14,6 +14,8 @@ from util.CaptchaUtils import recognize_blockPuzzle_captcha, recognize_clickWord
 from util.HelperFunctions import get_current_month_info
 
 # 常量
+from util.RequestProxy import get_proxy_config
+
 BASE_URL = "https://api.moguding.net:9000/"
 HEADERS = {
     "user-agent": "Dart/2.17 (dart:io)",
@@ -70,8 +72,10 @@ class ApiClient:
             ValueError: 如果请求失败或响应包含错误信息，则抛出包含详细错误信息的异常。
         """
         try:
+            proxies = get_proxy_config()
+            logger.info(f"请求工学云代理IP：{proxies}")
             response = requests.post(
-                f"{BASE_URL}{url}", headers=headers, json=data, timeout=10
+                f"{BASE_URL}{url}", headers=headers, json=data, timeout=20, proxies=proxies
             )
             response.raise_for_status()
             rsp = response.json()
@@ -96,6 +100,7 @@ class ApiClient:
                 raise ValueError(rsp.get("msg", "未知错误"))
 
         except (requests.RequestException, ValueError) as e:
+            logger.error(e)
             if re.search(r"[\u4e00-\u9fff]", str(e)) or retry_count >= self.max_retries:
                 raise ValueError(f"{str(e)}")
 

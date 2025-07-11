@@ -142,6 +142,8 @@ async def clock_report(
     try:
         conf = ConfigManager(config=config)
         api_client = ApiClient(conf)
+        # 获取实习计划
+        api_client.fetch_internship_plan()
         resp = {}
         if report_type == "day":
             logger.info(f"开始日报...")
