@@ -23,9 +23,10 @@ def perform_clock_in(api_client: ApiClient, config: ConfigManager) -> Dict[str, 
         current_time = datetime.now()
         checkin_type = config.get_value("config.clockIn.clockType")
         display_type = config.get_value("config.clockIn.displayType")
+        planId = config.get_value("planInfo.planId")
         last_checkin_info = api_client.get_checkin_info()
         # 检查是否已经打过卡
-        if last_checkin_info and last_checkin_info["type"] == checkin_type:
+        if last_checkin_info and last_checkin_info["type"] == checkin_type and planId == last_checkin_info["planId"]:
             last_checkin_time = datetime.strptime(
                 last_checkin_info["createTime"], "%Y-%m-%d %H:%M:%S"
             )

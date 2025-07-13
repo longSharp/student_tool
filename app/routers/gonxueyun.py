@@ -123,6 +123,7 @@ async def clock_in(
     try:
         conf = ConfigManager(config=config)
         api_client = ApiClient(conf)
+        api_client.fetch_internship_plan()
         resp = perform_clock_in(api_client, conf)
         if resp["status"] != "success":
             return BaseResponse.error(-1, resp["message"])
@@ -162,3 +163,26 @@ async def clock_report(
     except Exception as ex:
         logger.error(ex)
         return BaseResponse.error(-1, str(ex))
+
+# if __name__ == '__main__':
+#     try:
+#         config = {
+#             "config": {
+#                 "user": {
+#                     "phone": "",
+#                     "":
+#                 }
+#             }
+#         }
+#         conf = ConfigManager(config=config)
+#         api_client = ApiClient(conf)
+#         # 登入
+#         api_client.login()
+#         # 获取实习计划
+#         api_client.fetch_internship_plan()
+#         return BaseResponse.success({
+#             **api_client.config.config
+#         })
+#     except Exception as ex:
+#         logger.error(ex)
+#         return BaseResponse.error(-1, str(ex))
