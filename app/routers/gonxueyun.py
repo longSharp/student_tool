@@ -4,7 +4,7 @@ from typing import List, Literal
 from fastapi import APIRouter, Path, Query, Body, Header, Depends, File, Request
 from app.dependencies import verify_token
 from app.schemas import BaseResponse
-from coreApi.FileUploadApi import upload
+from coreApi.FileUploadApi import upload, download_images_to_bytes
 from coreApi.MainLogicApi import ApiClient
 from llm.qwen_llm import QwenLLM
 from util.ClockUtil import perform_clock_in, submit_daily_report, submit_weekly_report, submit_monthly_report
@@ -95,18 +95,18 @@ async def upload_img(
     logger.info(f"开始上传...")
     try:
         config = {
-            "config": {
-                "userInfo": {
+            "userInfo": {
                     "token": token,
                     "userId": userId,
                     "roleKey": roleKey
                 }
-            }
         }
         conf = ConfigManager(config=config)
         api_client = ApiClient(conf)
         upload_token = api_client.get_upload_token()
-        paths = upload(upload_token, snowFlakeId, userId, files)
+        urls_str = ""
+        fileList = download_images_to_bytes(urls_str)
+        paths = upload(upload_token, snowFlakeId, userId, fileList)
         return BaseResponse.success({
             "paths": paths,
             **api_client.config.config
@@ -163,26 +163,3 @@ async def clock_report(
     except Exception as ex:
         logger.error(ex)
         return BaseResponse.error(-1, str(ex))
-
-# if __name__ == '__main__':
-#     try:
-#         config = {
-#             "config": {
-#                 "user": {
-#                     "phone": "",
-#                     "":
-#                 }
-#             }
-#         }
-#         conf = ConfigManager(config=config)
-#         api_client = ApiClient(conf)
-#         # 登入
-#         api_client.login()
-#         # 获取实习计划
-#         api_client.fetch_internship_plan()
-#         return BaseResponse.success({
-#             **api_client.config.config
-#         })
-#     except Exception as ex:
-#         logger.error(ex)
-#         return BaseResponse.error(-1, str(ex))

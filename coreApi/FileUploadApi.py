@@ -134,3 +134,38 @@ def upload(
             logger.error(f"图片上传失败：{str(e)}")
 
     return ",".join(successful_keys)
+
+
+def download_images_to_bytes(urls_str: str) -> List[bytes]:
+    """
+    将分号分隔的图片URL字符串下载为bytes列表
+
+    Args:
+        urls_str: 分号分隔的图片URL字符串，例如：
+                 "https://aliyun.com/test.png;https://aliyun.com/test1.png"
+
+    Returns:
+        List[bytes]: 包含所有图片二进制数据的列表
+
+    Raises:
+        requests.exceptions.RequestException: 如果下载失败会抛出异常
+    """
+    if not urls_str:
+        return []
+    # 分割URL字符串
+    urls = urls_str.split(';')
+    image_bytes_list = []
+    for url in urls:
+        url = url.strip()  # 去除可能的空格
+        if not url:
+            continue
+        try:
+            # 下载图片
+            response = requests.get(url, timeout=10)
+            response.raise_for_status()  # 检查HTTP错误
+            # 添加到结果列表
+            image_bytes_list.append(response.content)
+        except requests.exceptions.RequestException as e:
+            print(f"下载失败: {url}, 错误: {str(e)}")
+            continue
+    return image_bytes_list

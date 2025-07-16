@@ -3,8 +3,10 @@ from typing import Dict, Any
 from logger import logger
 
 from coreApi.AiServiceClient import generate_article
+from coreApi.FileUploadApi import download_images_to_bytes, upload
 from coreApi.MainLogicApi import ApiClient
 from util.Config import ConfigManager
+from util.FileUploader import upload_img
 from util.HelperFunctions import desensitize_name, is_holiday
 
 
@@ -42,9 +44,8 @@ def perform_clock_in(api_client: ApiClient, config: ConfigManager) -> Dict[str, 
         logger.info(f"用户 {user_name} 开始 {display_type} 打卡")
 
         # 打卡图片和备注
-        attachments = config.get_value("config.clockIn.attachments")
+        attachments = get_attachments(config, api_client)
         description = ""
-
         # 设置打卡信息
         checkin_info = {
             "type": checkin_type,
@@ -106,7 +107,7 @@ def submit_daily_report(api_client: ApiClient, config: ConfigManager) -> Dict[st
         content = generate_article(config, f"第{report_count}天日报", job_info)
 
         # 上传图片并获取附件
-        attachments = config.get_value("config.clockIn.attachments")
+        attachments = get_attachments(config, api_client)
         report_info = {
             "title": f"第{report_count}天日报",
             "content": content,
@@ -142,7 +143,7 @@ def submit_daily_report(api_client: ApiClient, config: ConfigManager) -> Dict[st
 
 
 def submit_weekly_report(
-    api_client: ApiClient, config: ConfigManager
+        api_client: ApiClient, config: ConfigManager
 ) -> Dict[str, Any]:
     """提交周报
 
@@ -176,7 +177,7 @@ def submit_weekly_report(
         job_info = api_client.get_job_info()
         content = generate_article(config, f"第{week}周周报", job_info)
         # 上传图片并获取附件
-        attachments = config.get_value("config.clockIn.attachments")
+        attachments = get_attachments(config, api_client)
         report_info = {
             "title": f"第{week}周周报",
             "content": content,
@@ -215,7 +216,7 @@ def submit_weekly_report(
 
 
 def submit_monthly_report(
-    api_client: ApiClient, config: ConfigManager
+        api_client: ApiClient, config: ConfigManager
 ) -> Dict[str, Any]:
     """提交月报
 
@@ -251,7 +252,7 @@ def submit_monthly_report(
         content = generate_article(config, f"第{month}月月报", job_info)
 
         # 上传图片并获取附件
-        attachments = config.get_value("config.clockIn.attachments")
+        attachments = get_attachments(config, api_client)
 
         report_info = {
             "title": f"第{month}月月报",
@@ -284,3 +285,16 @@ def submit_monthly_report(
             "message": f"月报提交失败: {str(e)}",
             "task_type": "月报提交",
         }
+
+
+def get_attachments(config, api_client):
+    attachmentsStr = config.get_value("config.clockIn.attachments")
+    # attachmentsStr = "https://longcm.oss-cn-beijing.aliyuncs.com/bb184ad4b791e9462d05b6ad776b254bda90483708ba67e23d9fcf50ccf8a30f.png"
+    listByte = download_images_to_bytes(attachmentsStr)
+    attachments = ""
+    if len(listByte) > 0:
+        upload_token = api_client.get_upload_token()
+        snowFlakeId = config.get_value("userInfo.orgJson.snowFlakeId")
+        userId = config.get_value("userInfo.userId")
+        attachments = upload(upload_token, snowFlakeId, userId, listByte)
+    return attachments
