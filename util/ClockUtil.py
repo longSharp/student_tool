@@ -292,6 +292,7 @@ def get_attachments(config, api_client):
     # attachmentsStr = "https://longcm.oss-cn-beijing.aliyuncs.com/bb184ad4b791e9462d05b6ad776b254bda90483708ba67e23d9fcf50ccf8a30f.png"
     listByte = download_images_to_bytes(attachmentsStr)
     attachments = ""
+    logger.info(f"上传{len(listByte)}张图片")
     if len(listByte) > 0:
         upload_token = api_client.get_upload_token()
         snowFlakeId = config.get_value("userInfo.orgJson.snowFlakeId")
