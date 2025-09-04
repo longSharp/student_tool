@@ -7,7 +7,8 @@ allowed_pattern = r'[^\w\s,，.!?。！？:：;；\u4e00-\u9fff]'  # \u4e00-\u9f
 
 def clean_text(text: str) -> str:
     """过滤所有非白名单字符"""
-    return re.sub(allowed_pattern, '', text)
+    return text
+    # return re.sub(allowed_pattern, '', text)
 
 
 def generate_random(n=6):

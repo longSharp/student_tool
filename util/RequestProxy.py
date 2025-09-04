@@ -6,9 +6,11 @@ retry = 3
 retry_count = retry
 check_url = "http://httpbin.org/ip"
 get_proxy = "https://share.proxy.qg.net/get?key=31A979F5&area=150200&isp=0"
-
+is_proxy = False
 
 def get_proxy_config():
+    if not is_proxy:
+        return None
     global retry_count
     global proxy_url
     global retry

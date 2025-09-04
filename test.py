@@ -1,8 +1,11 @@
 import json
+import math
 import os
 import time
 import uuid
 from enum import Enum
+from io import BytesIO
+from mimetypes import guess_type
 
 import requests
 import rsa
@@ -10,43 +13,14 @@ import base64
 from datetime import datetime, timedelta
 import calendar
 
+from coreApi.AiServiceClient import generate_xixunyun_article
 from coreApi.FileUploadApi import download_images_to_bytes
+from coreApi.XixunyunLogicApi import XixunyClient, UploadBusinessType, ClockInRequestParams, ClockInType, \
+    ReportTypeRange, get_report_type_text
+from llm.qwen_llm import QwenLLM
+from util.XixunyunConfig import XixunyunConfig
 
 
-class ReportTypeRange(Enum):
-    # 日报
-    DAY = "day"
-    # 周报
-    WEEK = "week"
-    # 月报
-    MONTH = "month"
-    # 总结
-    SUMMARY = "summary"
-
-def public_encrypt(raw_data):
-    rsa_public_key = "-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDlYsiV3DsG" \
-                     "+t8OFMLyhdmG2P2J4GJwmwb1rKKcDZmTxEphPiYTeFIg4IFEiqDCA" \
-                     "TAPHs8UHypphZTK6LlzANyTzl9LjQS6BYVQk81LhQ29dxyrXgwkRw9RdWa" \
-                     "MPtcXRD4h6ovx6FQjwQlBM5vaHaJOHhEorHOSyd/deTvcS+hRSQIDAQAB\n-----END PUBLIC KEY-----"
-    pub_key = rsa.PublicKey.load_pkcs1_openssl_pem(rsa_public_key)
-    base46_enc = base64.b64encode(rsa.encrypt(raw_data.encode('utf-8'), pub_key))
-    return base46_enc.decode('utf-8')
-
-def encrypt(latitude, longitude):
-    #纬度，经度
-    # 要加密的经纬度数据
-    # 设置公钥
-    public_key_data = f'''-----BEGIN PUBLIC KEY-----
-    MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDlYsiV3DsG+t8OFMLyhdmG2P2J4GJwmwb1rKKcDZmTxEphPiYTeFIg4IFEiqDCATAPHs8UHypphZTK6LlzANyTzl9LjQS6BYVQk81LhQ29dxyrXgwkRw9RdWaMPtcXRD4h6ovx6FQjwQlBM5vaHaJOHhEorHOSyd/deTvcS+hRSQIDAQAB
-    -----END PUBLIC KEY-----'''
-    public_key = rsa.PublicKey.load_pkcs1_openssl_pem(public_key_data)
-    # 分别加密经度和纬度
-    encrypted_longitude = rsa.encrypt(str(longitude).encode(), public_key)
-    encrypted_latitude = rsa.encrypt(str(latitude).encode(), public_key)
-    # 将加密后的数据转换为base64编码
-    encrypted_longitude_base64 = base64.b64encode(encrypted_longitude)
-    encrypted_latitude_base64 = base64.b64encode(encrypted_latitude)
-    return encrypted_latitude_base64.decode(), encrypted_longitude_base64.decode(),
 
 def get_token(account, password, school_id):
     self = {
@@ -100,75 +74,31 @@ def get_token(account, password, school_id):
     print(responseData['data']['token'])
     return responseData['data']['token']
 
-def get_qiandao(token):
-    zhu_url = "https://api.xixunyun.com/signin_rsa"
-    url = f"{zhu_url}"
-    headers = {
-        "Host": "api.xixunyun.com",
-        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-        "Accept-Encoding": "gzip",
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
-        "Accept": "application/json, text/javascript, */*; q=0.01",
-        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-        "Referer": "https://dingding.xixunyun.com/",
-        "X-Requested-With": "XMLHttpRequest"
-    }
 
-    params = {
-        "token": token,
-        "version": "5.1.3",
-        "entrance_year": "0",
-        "graduate_year": "2025",
-        "school_id": "885"
-    }
-    latitude_bs4, longitude_bs4 = encrypt("39.7828", "116.5722")
-    data = {
-        "address": "北京市通州区科创十四街5号靠近德为科技园区",
-        "province": "北京市",
-        "city": "通州区",
-        "latitude": latitude_bs4,
-        "remark": "8",
-        "comment": "",
-        "address_name": "德为科技园区",
-        "change_sign_resource": 0,
-        "longitude": longitude_bs4,
-        "platform": "h5",
-    }
+# def get_qiandao(request_params: ClockInRequestParams):
+#     zhu_url = "https://api.xixunyun.com/signin_rsa"
+#     url = f"{zhu_url}"
+#     headers = {
+#         "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1",
+#         "Accept": "application/json, text/javascript, */*; q=0.01",
+#         "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+#         "Referer": "https://www.xixunyun.com/",
+#         "X-Requested-With": "XMLHttpRequest",
+#         "Authorization": request_params.token
+#     }
+#
+#     params = request_params.getRequestParams()
+#     data = request_params.getRequestBody()
+#     try:
+#         response = requests.post(url, headers=headers, data=data, params=params)
+#     except requests.exceptions.Timeout:
+#         return "error", '请求超时，可能是网络问题'
+#     except requests.exceptions.RequestException as e:
+#         return "error", "请求异常"
+#
+#     print(response.text)
+#     response_json = response.json()
 
-    try:
-        response = requests.post(url, headers=headers, data=data, params=params, timeout=10)
-    except requests.exceptions.Timeout:
-        return "error", '请求超时，可能是网络问题'
-    except requests.exceptions.RequestException as e:
-        return "error", "请求异常"
-
-    print(response.text)
-    response_json = response.json()
-
-def day_signing(token):
-    latitude_bs4, longitude_bs4 = encrypt("39.782835", "116.572204")
-    req = requests.post(
-        url="https://api.xixunyun.com/signin_rsa?token={}&from=app&version="
-            "{}&platform=android&entrance_year=0&graduate_year=0&school_id={}".format(
-                token, "5.1.3", "885"),
-        data={
-            "address": "北京市通州区科创十四街5号靠近德为科技园区",
-            "latitude": latitude_bs4,
-            "remark": "0",
-            "comment": "",
-            "address_name": "德为科技园区",
-            "change_sign_resource": 0,
-            "longitude": longitude_bs4
-        },
-        headers={
-            "Host": "api.xixunyun.com",
-            "Content-Type": "application/x-www-form-urlencoded",
-            "Accept-Encoding": "gzip",
-            "User-Agent": "okhttp/3.8.1"
-        }
-    )
-    print(req.text)
-    return req.json()
 
 # 获取习讯云打卡历史列表
 def get_history_sign(token):
@@ -184,6 +114,7 @@ def get_history_sign(token):
         headers=headers
     )
     print(req.text)
+
 
 # 获取日报，周报，月报设置
 def get_setting(token, report_type: ReportTypeRange):
@@ -208,6 +139,7 @@ def get_setting(token, report_type: ReportTypeRange):
     if 'code' not in response or response['code'] != 20000:
         raise ValueError(response['message'])
     return response['data']
+
 
 # 获取日报周报月报开始结束日期
 def get_start_end_date(report_type: ReportTypeRange):
@@ -257,7 +189,8 @@ def clock_report(token, report_type: ReportTypeRange):
         "business_type": report_type.value,
         "start_date": start_date,
         "end_date": end_date,
-        "content": json.dumps(content)
+        "content": json.dumps(content),
+        "attachment": ""
     }
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
@@ -320,7 +253,8 @@ def clock_summary(token):
     if 'code' not in responseData or responseData['code'] != 20000:
         raise ValueError(responseData['message'])
 
-def login(account,password):
+
+def login(account, password, school_id):
     url = "https://api.xixunyun.com/login/admin"
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
@@ -333,7 +267,7 @@ def login(account,password):
     form_data = {
         "j_data": encode_xiyun_login(account, password),
         "type": "web",
-        "school_id": "885",
+        "school_id": school_id,
         "alg": "en001"
     }
     response = requests.post(
@@ -347,6 +281,8 @@ def login(account,password):
     responseData = response.json()
     if 'code' not in responseData or responseData['code'] != 20000:
         raise ValueError(responseData['message'])
+    # 等待 1 秒（避免请求过快被拦截）
+    time.sleep(3)
     return responseData["data"]
 
 
@@ -366,13 +302,14 @@ def encode_xiyun_login(username: str, password: str, extra_param: str = "1") -> 
     encoded_str = encoded_bytes.decode('utf-8')
     return encoded_str
 
+
 def get_student_base_info(token):
     url = "https://api.xixunyun.com/student/baseinfo/0"
     headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
+        "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1",
         "Accept": "application/json, text/javascript, */*; q=0.01",
         "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-        "Referer": "https://www.xixunyun.com/",
+        "Referer": "https://dingding.xixunyun.com/",
         "X-Requested-With": "XMLHttpRequest",
         "authorization": token
     }
@@ -388,52 +325,54 @@ def get_student_base_info(token):
     return responseData["data"]
 
 
-def download_and_save_images(urls_str):
-    """
-    下载图片并保存到本地，返回保存路径列表
-
-    Args:
-        urls_str: 分号分隔的图片URL字符串
-
-    Returns:
-        List[str]: 成功保存的图片文件路径列表
-    """
-    if not urls_str:
-        return []
-
-    # 创建保存目录（如果不存在）
-    save_dir = os.path.join(os.path.dirname(__file__), "downloaded_images")
-    os.makedirs(save_dir, exist_ok=True)
-
-    saved_paths = []
-    fiels = download_images_to_bytes(urls_str)
-
-    for file in fiels:
-        try:
-            # 生成随机文件名（保留原扩展名）
-            filename = f"{uuid.uuid4().hex}.png"  # 使用UUID生成随机名
-            save_path = os.path.join(save_dir, filename)
-
-            # 保存文件
-            with open(save_path, 'wb') as f:
-                f.write(file)
-
-            saved_paths.append(save_path)
-            print(f"图片已保存到: {save_path}")
-
-        except Exception as e:
-            print(f"下载或保存失败: , 错误: {str(e)}")
-            continue
-
-    return saved_paths
-
 if __name__ == "__main__":
-    # 代理服务器信息
-    # token = get_token("221782035", "013013ycY@", "885")
-    # clock_report("f630be5327cb2f6027743da2517c9323", ReportTypeRange.DAY)
-    # encoded_str = login("221721036", "Zjw143116.@")
-    # base_info = get_student_base_info(encoded_str["token"])
-    # print(base_info)
-    urls_str = "https://longcm.oss-cn-beijing.aliyuncs.com/d95654c9a50a400cfb4dd568373636c3fab8b3ad84f27ba42cb6df2ba11822db.png;https://longcm.oss-cn-beijing.aliyuncs.com/bb184ad4b791e9462d05b6ad776b254bda90483708ba67e23d9fcf50ccf8a30f.png"
-    files = download_and_save_images(urls_str)
-    print(files)
+    # 登入
+    config = XixunyunConfig("221712012", "Zj112622.", "885", None, None)
+    client = XixunyClient(config)
+    login_info = client.login()
+    print(login_info)
+
+    # 上传图片
+    # img_url = client.upload_image_from_url(
+    #     "https://longcm.oss-cn-beijing.aliyuncs.com/d95654c9a50a400cfb4dd568373636c3fab8b3ad84f27ba42cb6df2ba11822db"
+    #     ".png",
+    #     UploadBusinessType.SIGN_IN)
+    # print(img_url)
+
+    # 打卡
+    # request_params = ClockInRequestParams()
+    # request_params.file = img_url
+    # request_params.remark = ClockInType.CLOCK_IN.value
+    # request_params.longitude = 116.57
+    # request_params.latitude = 39.78
+    # request_params.address = "北京市通州区马驹桥镇融商四路珠江四季悦城"
+    # request_params.comment = ""
+    # request_params.province = "北京市"
+    # request_params.district = "通州区"
+    # client.sign_in(request_params)
+
+    # 日报
+    client.clock_report(ReportTypeRange.DAY)
+    # 周报
+    client.clock_report(ReportTypeRange.WEEK)
+    # 月报
+    client.clock_report(ReportTypeRange.MONTH)
+    # 总结
+    # client.clock_summary("2024/08/20", "2025/08/24", img_url)
+
+    # 测试生成实习内容
+    # json_content = client.get_setting(ReportTypeRange.DAY)
+    # print(json.dumps(json_content))
+    # system_prompt = (
+    #     f"根据用户提供的信息填充内容，内容流畅且符合中文语法规范，"
+    #     f"不得使用 Markdown 语法，字数不少于 500 字。"
+    #     f"文章需与职位描述相关，根据提供的json内容，填充content，填充完毕原样返回json(带content内容)，以下是json字符串："
+    #     f"{json.dumps(json_content)}"
+    # )
+    # job_info = {
+    #     "job_address": client.config.get_base_info_value("address"),
+    #     "company_name": client.config.get_base_info_value("company_name"),
+    #     "job_name": client.config.get_base_info_value("job_name")
+    # }
+    # content = generate_xixunyun_article(get_report_type_text(ReportTypeRange.DAY), job_info, 500, system_prompt)
+    # print(json.dumps(json.loads(content)))
