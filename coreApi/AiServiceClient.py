@@ -219,7 +219,7 @@ def generator(system_prompt, content, max_retries=3, retry_delay=1):
             content = llm.llm_response(content)
             if not content.strip():
                 raise ValueError("AI 返回的内容为空或格式不正确")
-            logger.info("文章生成成功")
+            logger.info(f"文章生成成功, 文章长度：{len(content)}")
             return content
         except RequestException as e:
             logger.warning(f"网络请求错误（第 {attempt + 1} 次尝试）: {e}")
