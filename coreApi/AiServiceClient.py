@@ -74,7 +74,7 @@ def generate_article(
            - 真实还原：内容基于用户提供信息，不虚构关键事实
            - 语言自然：使用口语化但规范的中文，避免书面腔或AI腔
            - 拟人表达：以第一人称“我”叙述，体现学生主体视角
-           - 字数限制：字数最少{}字，精炼简洁
+           - 字数限制：字数不少于{}字，精炼简洁
         
         2. 行为准则：
            - 不使用任何markdown语法或格式符号
@@ -104,6 +104,7 @@ def generate_article(
                     f"公司名：{job_info.get('practiceCompanyEntity', {}).get('companyName', '未知')}; "
                     f"岗位职责：{job_info.get('quartersIntroduce', '未提供')}; "
                     f"公司所属行业：{job_info.get('practiceCompanyEntity', {}).get('tradeValue', '未提供')}"
+                    f"字数限制：字数不少于{count}字，精炼简洁"
                 )
     return generator(system_prompt, content, max_retries, retry_delay)
 
