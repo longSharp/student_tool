@@ -327,10 +327,10 @@ def get_student_base_info(token):
 
 if __name__ == "__main__":
     # 登入
-    config = XixunyunConfig("221712012", "Zj112622.", "885", None, None)
-    client = XixunyClient(config)
-    login_info = client.login()
-    print(login_info)
+    # config = XixunyunConfig("221712012", "Zj112622.", "885", None, None)
+    # client = XixunyClient(config)
+    # login_info = client.login()
+    # print(login_info)
 
     # 上传图片
     # img_url = client.upload_image_from_url(
@@ -352,11 +352,11 @@ if __name__ == "__main__":
     # client.sign_in(request_params)
 
     # 日报
-    client.clock_report(ReportTypeRange.DAY)
-    # 周报
-    client.clock_report(ReportTypeRange.WEEK)
-    # 月报
-    client.clock_report(ReportTypeRange.MONTH)
+    # client.clock_report(ReportTypeRange.DAY)
+    # # 周报
+    # client.clock_report(ReportTypeRange.WEEK)
+    # # 月报
+    # client.clock_report(ReportTypeRange.MONTH)
     # 总结
     # client.clock_summary("2024/08/20", "2025/08/24", img_url)
 
@@ -376,3 +376,5 @@ if __name__ == "__main__":
     # }
     # content = generate_xixunyun_article(get_report_type_text(ReportTypeRange.DAY), job_info, 500, system_prompt)
     # print(json.dumps(json.loads(content)))
+    test = """你好，{}""".format("世界")
+    print(test)
