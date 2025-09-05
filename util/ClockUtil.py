@@ -104,7 +104,7 @@ def submit_daily_report(api_client: ApiClient, config: ConfigManager) -> Dict[st
 
         job_info = api_client.get_job_info()
         report_count = submitted_reports_info.get("flag", 0) + 1
-        content = generate_article(config, f"第{report_count}天日报", job_info, 120)
+        content = generate_article(config, f"第{report_count}天日报", job_info, 200)
 
         # 上传图片并获取附件
         attachments = get_attachments(config, api_client)
@@ -175,7 +175,7 @@ def submit_weekly_report(
                 }
 
         job_info = api_client.get_job_info()
-        content = generate_article(config, f"第{week}周周报", job_info, 300)
+        content = generate_article(config, f"第{week}周周报", job_info, 520)
         # 上传图片并获取附件
         attachments = get_attachments(config, api_client)
         report_info = {
@@ -249,7 +249,7 @@ def submit_monthly_report(
 
         job_info = api_client.get_job_info()
         month = submitted_reports_info.get("flag", 0) + 1
-        content = generate_article(config, f"第{month}月月报", job_info, 300)
+        content = generate_article(config, f"第{month}月月报", job_info, 520)
 
         # 上传图片并获取附件
         attachments = get_attachments(config, api_client)
