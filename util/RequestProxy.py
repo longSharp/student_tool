@@ -17,6 +17,7 @@ def get_proxy_config():
     global retry
     if retry_count == 0:
         retry_count = retry
+        proxy_url = None
         return None
     if proxy_url is None:
         try:
@@ -41,11 +42,13 @@ def get_proxy_config():
             logger.info(f"请求验证返回的IP信息:{origin}")
             return proxies
         retry_count = retry_count - 1
+        proxy_url = None
         return get_proxy_config()
     except Exception as ex:
         logger.error(f"[ERROR]验证代理ip报错")
         logger.error(ex)
         retry_count = retry_count - 1
+        proxy_url = None
         return get_proxy_config()
 
 
