@@ -6,7 +6,7 @@ retry = 3
 retry_count = retry
 check_url = "http://httpbin.org/ip"
 # 青果代理 https://www.qg.net/user/proxyipResource
-get_proxy = "https://share.proxy.qg.net/get?key=JWI06V3K&area=150200&isp=0"
+get_proxy = "https://share.proxy.qg.net/get?key=JWI06V3K&area_ex=150200&isp=0"
 is_proxy = True
 
 
