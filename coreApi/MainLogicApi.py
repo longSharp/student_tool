@@ -396,7 +396,7 @@ class ApiClient:
             "apply": None,
             "levelEntity": None,
             "formFieldDtoList": report_info.get("formFieldDtoList", []),
-            "fieldEntityList": [],
+            "fieldEntityList": report_info.get("formFieldDtoList", []),
             "feedback": None,
             "handleWay": None,
             "isWarning": 0,
