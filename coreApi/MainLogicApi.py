@@ -1,20 +1,19 @@
 import json
 import logging
+import random
 import re
 import time
 import uuid
-import random
 from typing import Dict, Any, List, Optional
 
 import requests
 
+from util.CaptchaUtils import recognize_blockPuzzle_captcha, recognize_clickWord_captcha
 from util.Config import ConfigManager
 from util.CryptoUtils import create_sign, aes_encrypt, aes_decrypt
-from util.CaptchaUtils import recognize_blockPuzzle_captcha, recognize_clickWord_captcha
 from util.HelperFunctions import get_current_month_info
-
 # 常量
-from util.RequestProxy import get_proxy_config
+from util.RequestProxy import ProxyConfigTool, redis_tool
 
 BASE_URL = "https://api.moguding.net:9000/"
 HEADERS = {
@@ -25,6 +24,8 @@ HEADERS = {
 }
 
 logger = logging.getLogger(__name__)
+
+proxy_tool = ProxyConfigTool(redis_tool, "proxy_ip")
 
 
 class ApiClient:
@@ -72,7 +73,7 @@ class ApiClient:
             ValueError: 如果请求失败或响应包含错误信息，则抛出包含详细错误信息的异常。
         """
         try:
-            proxies = get_proxy_config()
+            proxies = proxy_tool.get_proxy_config()
             logger.info(f"请求工学云代理IP：{proxies}")
             response = requests.post(
                 f"{BASE_URL}{url}", headers=headers, json=data, timeout=20, proxies=proxies
@@ -100,6 +101,7 @@ class ApiClient:
                 raise ValueError(rsp.get("msg", "未知错误"))
 
         except (requests.RequestException, ValueError) as e:
+            proxy_tool.del_key()
             logger.error(e)
             if re.search(r"[\u4e00-\u9fff]", str(e)) or retry_count >= self.max_retries:
                 raise ValueError(f"{str(e)}")

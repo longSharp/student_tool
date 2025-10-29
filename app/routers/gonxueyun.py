@@ -62,7 +62,7 @@ async def get_ip(request: Request):
 async def login(
         user=Body(...)
 ):
-    logger.info(f"开始登入...")
+    logger.info(f"开始登入工学云...")
     try:
         config = {
             "config": {

@@ -16,7 +16,7 @@ async def exception_handler(request: Request, exc: Exception):
     return JSONResponse(
         content=BaseResponse.error(
             code=500,
-            message="服务器繁忙"
+            message=str(exc)
         ).dict(),
         status_code=200,  # 固定返回 200，用 code 表示错误
     )

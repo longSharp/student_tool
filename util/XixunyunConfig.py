@@ -1,17 +1,23 @@
+import json
+
 
 class XixunyunConfig:
-    def __init__(self, username, password, school_id, token, user_info):
+    def __init__(self, username: str, password: str, school_id: str, token: str, user_info: str):
         self.token = token
         self.username = username
         self.password = password
         self.school_id = school_id
-        self.user_info = user_info
         if user_info is None:
             self.user_info = {}
+        else:
+            self.user_info = json.loads(user_info)
         self.job_name = None
 
     def get_user_info(self, key):
         return self.user_info[key]
+
+    def get_user_info_all(self):
+        return self.user_info
 
     def set_token(self, token):
         self.token = token

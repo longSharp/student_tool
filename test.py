@@ -327,20 +327,20 @@ def get_student_base_info(token):
 
 if __name__ == "__main__":
     # 登入
-    # config = XixunyunConfig("221712012", "Zj112622.", "885", None, None)
-    # client = XixunyClient(config)
+    config = XixunyunConfig("221712012", "Zj112622.", "885", "1111", None)
+    client = XixunyClient(config)
     # login_info = client.login()
     # print(login_info)
 
     # 上传图片
-    # img_url = client.upload_image_from_url(
-    #     "https://longcm.oss-cn-beijing.aliyuncs.com/d95654c9a50a400cfb4dd568373636c3fab8b3ad84f27ba42cb6df2ba11822db"
-    #     ".png",
-    #     UploadBusinessType.SIGN_IN)
-    # print(img_url)
+    img_url = client.upload_image_from_url(
+        "https://longcm.oss-cn-beijing.aliyuncs.com/d95654c9a50a400cfb4dd568373636c3fab8b3ad84f27ba42cb6df2ba11822db"
+        ".png",
+        UploadBusinessType.SIGN_IN)
+    print(img_url)
 
     # 打卡
-    # request_params = ClockInRequestParams()
+    request_params = ClockInRequestParams()
     # request_params.file = img_url
     # request_params.remark = ClockInType.CLOCK_IN.value
     # request_params.longitude = 116.57
@@ -349,10 +349,10 @@ if __name__ == "__main__":
     # request_params.comment = ""
     # request_params.province = "北京市"
     # request_params.district = "通州区"
-    # client.sign_in(request_params)
+    client.sign_in(request_params)
 
     # 日报
-    # client.clock_report(ReportTypeRange.DAY)
+    client.clock_report(ReportTypeRange.DAY)
     # # 周报
     # client.clock_report(ReportTypeRange.WEEK)
     # # 月报

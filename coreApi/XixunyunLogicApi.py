@@ -13,11 +13,12 @@ from enum import Enum
 
 import requests
 import rsa
+from Crypto.Cipher import PKCS1_v1_5
+from Crypto.PublicKey import RSA
 
 from coreApi.AiServiceClient import generate_xixunyun_article
 from coreApi.FileUploadApi import download_images_to_bytes
-from llm.qwen_llm import QwenLLM
-from util.RequestProxy import get_proxy_config
+from util.RequestProxy import ProxyConfigTool, redis_tool
 from util.XixunyunConfig import XixunyunConfig
 from util.XixunyunReportUtil import get_random_report_content
 
@@ -33,6 +34,8 @@ HEADERS = {
 }
 SUCCESS_CODE = 20000
 TOKEN_EXPIRE_CODE = 40510
+
+proxy_tool = ProxyConfigTool(redis_tool, "proxy_ip")
 
 
 class UploadBusinessType(Enum):
@@ -58,6 +61,27 @@ class ReportTypeRange(Enum):
     SUMMARY = "summary"
 
 
+class PythonJSEncrypt:
+    def __init__(self, public_key_str):
+        self.public_key = None
+        if public_key_str:
+            self.set_public_key(public_key_str)
+
+    def set_public_key(self, public_key_str):
+        """设置公钥"""
+        # 添加标准的RSA公钥头尾（如果原始字符串没有）
+        if not public_key_str.startswith('-----BEGIN PUBLIC KEY-----'):
+            public_key_str = f"-----BEGIN PUBLIC KEY-----\n{public_key_str}\n-----END PUBLIC KEY-----"
+        self.public_key = RSA.import_key(public_key_str)
+
+    def encrypt(self, plaintext):
+        """加密数据"""
+        if not self.public_key:
+            raise ValueError("Public key not set")
+        cipher = PKCS1_v1_5.new(self.public_key)
+        encrypted = cipher.encrypt(plaintext.encode('utf-8'))
+        return base64.b64encode(encrypted).decode('utf-8')
+
 class ClockInRequestParams:
     def __init__(self):
         self.token = None
@@ -75,6 +99,9 @@ class ClockInRequestParams:
         self.province = None
         self.city = None
         self.district = None
+        self.address_name = None
+        self.key = "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDlYsiV3DsG+t8OFMLyhdmG2P2J4GJwmwb1rKKcDZmTxEphPiYTeFIg4IFEiqDCATAPHs8UHypphZTK6LlzANyTzl9LjQS6BYVQk81LhQ29dxyrXgwkRw9RdWaMPtcXRD4h6ovx6FQjwQlBM5vaHaJOHhEorHOSyd/deTvcS+hRSQIDAQAB"
+        self.encrypt = PythonJSEncrypt(self.key)
 
     def getRequestParams(self):
         return {
@@ -85,28 +112,26 @@ class ClockInRequestParams:
         }
 
     def getRequestBody(self):
-        t = self._bd_decrypt(self.longitude, self.latitude)
-        latitude_bs4, longitude_bs4 = self._encrypt(t['lat'], t['lng'])
-        # latitude_bs4, longitude_bs4 = self._encrypt(self.latitude, self.longitude)
+        t = self._bd_decrypt(self.latitude, self.longitude)
         return {
             "change_sign_resource": self.change_sign_resource,
             "address": self.address,
             "remark": self.remark,
-            "longitude": longitude_bs4,
-            "latitude": latitude_bs4,
+            "longitude": self.encrypt.encrypt(str(t['lng'])),
+            "latitude": self.encrypt.encrypt(str(t['lat'])),
             "platform": self.platform,
             "file": self.file,
             "province": self.province,
             "city": self.province,
-            "district": self.district
+            "district": self.district,
+            "address_name": self.address_name
         }
 
     def _encrypt(self, latitude, longitude):
         # 纬度，经度
         # 要加密的经纬度数据
         # 设置公钥
-        key = "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDlYsiV3DsG+t8OFMLyhdmG2P2J4GJwmwb1rKKcDZmTxEphPiYTeFIg4IFEiqDCATAPHs8UHypphZTK6LlzANyTzl9LjQS6BYVQk81LhQ29dxyrXgwkRw9RdWaMPtcXRD4h6ovx6FQjwQlBM5vaHaJOHhEorHOSyd/deTvcS+hRSQIDAQAB"
-        public_key_data = f"-----BEGIN PUBLIC KEY-----\n{key}\n-----END PUBLIC KEY-----"
+        public_key_data = f"-----BEGIN PUBLIC KEY-----\n{self.key}\n-----END PUBLIC KEY-----"
         public_key = rsa.PublicKey.load_pkcs1_openssl_pem(public_key_data.encode('utf-8'))
         # 分别加密经度和纬度
         encrypted_longitude = rsa.encrypt(str(longitude).encode(), public_key)
@@ -171,9 +196,9 @@ def download_and_save_images(urls_str):
     os.makedirs(save_dir, exist_ok=True)
 
     saved_paths = []
-    fiels = download_images_to_bytes(urls_str)
+    files = download_images_to_bytes(urls_str)
 
-    for file in fiels:
+    for file in files:
         try:
             # 生成随机文件名（保留原扩展名）
             filename = f"{uuid.uuid4().hex}.png"  # 使用UUID生成随机名
@@ -185,7 +210,7 @@ def download_and_save_images(urls_str):
             saved_paths.append(save_path)
 
         except Exception as e:
-            print(f"下载或保存失败: , 错误: {str(e)}")
+            logger.error(f"下载或保存失败: , 错误: {str(e)}")
             continue
 
     return saved_paths
@@ -244,13 +269,18 @@ class XixunyClient:
             headers = HEADERS
         self.base_url = base_url
         self.headers = headers
-        self.max_retries = 1
+        self.max_retries = 2
         self.config = config
+
+    @classmethod
+    def new_instance(cls, username: str, password: str, school_id: str, token: str = None, user_info: str = None):
+        config = XixunyunConfig(username, password, school_id, token, user_info)
+        return cls(config)
 
     def _post_request(self, url, query, body, formData, files, headers, retry_count=1):
         try:
-            proxies = get_proxy_config()
-            # logger.info(f"请求习讯云代理IP：{proxies}")
+            proxies = proxy_tool.get_proxy_config()
+            logger.info(f"请求习讯云代理IP：{proxies}")
             response = requests.post(
                 f"{self.base_url}{url}",
                 headers={**headers, **HEADERS},
@@ -263,7 +293,6 @@ class XixunyClient:
             )
             response.raise_for_status()
             rsp = response.json()
-            print(rsp)
             if rsp.get("code") == SUCCESS_CODE:
                 return rsp["data"]
 
@@ -275,6 +304,7 @@ class XixunyClient:
                 return self._post_request(url, query, body, formData, files, headers, retry_count + 1)
             raise ValueError(rsp.get("message", "未知错误"))
         except (requests.RequestException, ValueError) as e:
+            proxy_tool.del_key()
             logger.error(e)
             if retry_count >= self.max_retries:
                 raise ValueError(f"{str(e)}")
@@ -288,8 +318,8 @@ class XixunyClient:
 
     def _get_request(self, url, query, headers, retry_count=1):
         try:
-            proxies = get_proxy_config()
-            # logger.info(f"请求习讯云代理IP：{proxies}")
+            proxies = proxy_tool.get_proxy_config()
+            logger.info(f"请求习讯云代理IP：{proxies}")
             response = requests.get(
                 f"{BASE_URL}{url}",
                 headers={**headers, **HEADERS},
@@ -311,6 +341,7 @@ class XixunyClient:
             else:
                 raise ValueError(rsp.get("message", "未知错误"))
         except (requests.RequestException, ValueError) as e:
+            proxy_tool.del_key()
             logger.error(e)
             if retry_count >= self.max_retries:
                 raise ValueError(f"{str(e)}")
@@ -335,13 +366,16 @@ class XixunyClient:
             "school_id": self.config.school_id,
             "alg": "en001"
         }
+        logger.info(f"开始登入习讯云...")
         login_data = self._post_request(url, None, None, form_data, None, headers)
         self.config.set_login_info(login_data)
         time.sleep(3)
         self.get_student_base_info()
-        return login_data
+        logger.info("登入成功！")
+        return self.config.get_user_info_all()
 
     def upload_image_from_url(self, image_url, business: UploadBusinessType):
+        logger.info("开始上传图片...")
         url = "/file/form"
         headers = {
             "Accept-encoding": "gzip, deflate, br, zstd"
@@ -358,6 +392,7 @@ class XixunyClient:
             'input_name': (None, "addFile", None),
             'business': (None, business.value, None),
             'file': (filename, open(save_paths[0], 'rb'), content_type)
+            # 'addFile': (filename, open(save_paths[0], 'rb'), content_type)
         }
         response = self._post_request(
             url,
@@ -367,7 +402,9 @@ class XixunyClient:
             data,
             headers
         )
-        return response.get("uri", None)
+        uri = response.get("uri", None)
+        logger.info(f"结束上传图片...{uri}")
+        return uri
 
     def sign_in(self, request_params: ClockInRequestParams):
         url = "/signin_rsa"
@@ -393,6 +430,7 @@ class XixunyClient:
         return info
 
     def clock_summary(self, start_date: str, end_date: str, file: str):
+        logger.info("开始总结...")
         url = "/inresury/add"
         headers = {
             "authorization": self.config.token
@@ -420,6 +458,7 @@ class XixunyClient:
             "file": file
         }
         self._post_request(url, params, None, form_data, None, headers)
+        logger.info("结束总结...")
 
     def get_setting(self, report_type: ReportTypeRange):
         url = "/Reports/Setting"
@@ -433,7 +472,8 @@ class XixunyClient:
         }
         return self._get_request(url, params, headers)
 
-    def clock_report(self, report_type: ReportTypeRange):
+    def clock_report(self, report_type: ReportTypeRange, img_url):
+        logger.info(f"开始提交{report_type.name}...")
         json_content = self.get_setting(report_type)
         url = "/Reports/StudentOperator"
         params = {
@@ -467,6 +507,7 @@ class XixunyClient:
             "start_date": start_date,
             "end_date": end_date,
             "content": json.dumps(json.loads(content)),
-            "attachment": ""
+            "attachment": img_url
         }
         self._post_request(url, params, None, requestData, None, {})
+        logger.info(f"结束提交{report_type.name}...")
