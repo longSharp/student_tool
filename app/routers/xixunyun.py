@@ -46,7 +46,6 @@ async def clockIn(
     request_params.comment = dto.comment
     request_params.province = dto.province
     request_params.city = dto.city
-    request_params.district = dto.district
     request_params.address_name = dto.addressName
     client.sign_in(request_params)
     return BaseResponse.success(client.config.get_user_info_all())

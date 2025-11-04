@@ -325,22 +325,136 @@ def get_student_base_info(token):
     return responseData["data"]
 
 
+import base64
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import padding
+from cryptography.hazmat.backends import default_backend
+
+
+def rsa_encrypt(orig_data):
+    public_key = """-----BEGIN PUBLIC KEY-----
+                    MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDlYsiV3DsG+t8OFMLyhdmG2P2J4GJwmwb1rKKcDZmTxEphPiYTeFIg4IFEiqDCATAPHs8UHypphZTK6LlzANyTzl9LjQS6BYVQk81LhQ29dxyrXgwkRw9RdWaMPtcXRD4h6ovx6FQjwQlBM5vaHaJOHhEorHOSyd/deTvcS+hRSQIDAQAB
+                    -----END PUBLIC KEY-----"""
+
+    try:
+        data_bytes = orig_data.encode('utf-8')
+        # 加载公钥
+        pub_key = serialization.load_pem_public_key(
+            public_key.encode(),
+            backend=default_backend()
+        )
+
+        # 使用PKCS1v15填充进行加密
+        encrypted_data = pub_key.encrypt(
+            data_bytes,
+            padding.PKCS1v15()
+        )
+
+        # 返回base64编码的加密结果
+        return base64.b64encode(encrypted_data).decode('utf-8')
+
+    except Exception as e:
+        raise Exception(f"加密失败: {str(e)}")
+
+
+import requests
+import json
+from urllib.parse import urlencode
+
+
+def sign_in(token, school_id, address, province, city, encrypted_lat, encrypted_long, address_name, file):
+    api_url = "https://api.xixunyun.com/signin_rsa"
+
+    # 构建表单数据
+    data = {
+        "address": address,
+        "province": province,
+        "city": city,
+        "latitude": rsa_encrypt(encrypted_lat),
+        "longitude": rsa_encrypt(encrypted_long),
+        "remark": "8",
+        "comment": "",
+        "address_name": address_name,
+        "change_sign_resource": "0",
+        "file": file
+    }
+
+    # 构建查询参数
+    params = {
+        "token": token,
+        "from": "app",
+        "version": "5.1.3",
+        "platform": "android",
+        "entrance_year": "0",
+        "graduate_year": "0",
+        "school_id": school_id
+    }
+
+    # 设置请求头
+    headers = {
+        "User-Agent": "okhttp/3.8.0",
+        "Accept-Encoding": "gzip",
+        "Content-Type": "application/x-www-form-urlencoded"
+    }
+
+    try:
+        # 发送POST请求
+        response = requests.post(
+            api_url,
+            params=params,
+            data=urlencode(data),
+            headers=headers
+        )
+
+        # 检查请求是否成功
+        response.raise_for_status()
+
+        # 解析JSON响应
+        result = response.json()
+
+        # 检查响应码
+        code = result.get("code")
+        if code != 20000:
+            message = result.get("message", "未知错误")
+            return f"签到失败: {message}"
+
+        return "签到成功"
+
+    except requests.exceptions.RequestException as e:
+        return f"请求失败: {e}"
+    except json.JSONDecodeError as e:
+        return f"解析响应数据失败: {e}"
+    except Exception as e:
+        return f"签到失败: {e}"
+
+
 if __name__ == "__main__":
     # 登入
-    config = XixunyunConfig("221712012", "Zj112622.", "885", "1111", None)
+    config = XixunyunConfig("1220517043", "036023Lyq.", "1037")
     client = XixunyClient(config)
-    # login_info = client.login()
-    # print(login_info)
+    login_info = client.login()
 
     # 上传图片
     img_url = client.upload_image_from_url(
-        "https://longcm.oss-cn-beijing.aliyuncs.com/d95654c9a50a400cfb4dd568373636c3fab8b3ad84f27ba42cb6df2ba11822db"
+        "https://longcm.oss-cn-beijing.aliyuncs.com/Snipaste_2025-10-26_17-10-01"
         ".png",
         UploadBusinessType.SIGN_IN)
-    print(img_url)
+
+    # 示例参数
+    token = config.token
+    school_id = "1037"
+    address = "内蒙古自治区鄂尔多斯市杭锦旗锡尼镇锡尼南路西侧"
+    province = "内蒙古自治区"
+    city = "鄂尔多斯市"
+    lat = "39.832029"
+    long = "108.741093"
+    address_name = "杭锦旗杨德新能源有限公司"
+
+    result = sign_in(token, school_id, address, province, city, lat, long, address_name, img_url)
+    print(result)
 
     # 打卡
-    request_params = ClockInRequestParams()
+    # request_params = ClockInRequestParams()
     # request_params.file = img_url
     # request_params.remark = ClockInType.CLOCK_IN.value
     # request_params.longitude = 116.57
@@ -349,10 +463,10 @@ if __name__ == "__main__":
     # request_params.comment = ""
     # request_params.province = "北京市"
     # request_params.district = "通州区"
-    client.sign_in(request_params)
+    # client.sign_in(request_params)
 
     # 日报
-    client.clock_report(ReportTypeRange.DAY)
+    # client.clock_report(ReportTypeRange.DAY)
     # # 周报
     # client.clock_report(ReportTypeRange.WEEK)
     # # 月报
@@ -376,5 +490,3 @@ if __name__ == "__main__":
     # }
     # content = generate_xixunyun_article(get_report_type_text(ReportTypeRange.DAY), job_info, 500, system_prompt)
     # print(json.dumps(json.loads(content)))
-    test = """你好，{}""".format("世界")
-    print(test)

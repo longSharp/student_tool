@@ -15,6 +15,9 @@ import requests
 import rsa
 from Crypto.Cipher import PKCS1_v1_5
 from Crypto.PublicKey import RSA
+from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import padding
 
 from coreApi.AiServiceClient import generate_xixunyun_article
 from coreApi.FileUploadApi import download_images_to_bytes
@@ -63,32 +66,42 @@ class ReportTypeRange(Enum):
 
 class PythonJSEncrypt:
     def __init__(self, public_key_str):
-        self.public_key = None
-        if public_key_str:
-            self.set_public_key(public_key_str)
+        self.public_key = public_key_str
 
     def set_public_key(self, public_key_str):
         """设置公钥"""
-        # 添加标准的RSA公钥头尾（如果原始字符串没有）
-        if not public_key_str.startswith('-----BEGIN PUBLIC KEY-----'):
-            public_key_str = f"-----BEGIN PUBLIC KEY-----\n{public_key_str}\n-----END PUBLIC KEY-----"
-        self.public_key = RSA.import_key(public_key_str)
+        self.public_key = public_key_str
 
-    def encrypt(self, plaintext):
+    def encrypt(self, orig_data):
         """加密数据"""
-        if not self.public_key:
-            raise ValueError("Public key not set")
-        cipher = PKCS1_v1_5.new(self.public_key)
-        encrypted = cipher.encrypt(plaintext.encode('utf-8'))
-        return base64.b64encode(encrypted).decode('utf-8')
+        try:
+            data_bytes = orig_data.encode('utf-8')
+            # 加载公钥
+            pub_key = serialization.load_pem_public_key(
+                self.public_key.encode(),
+                backend=default_backend()
+            )
+
+            # 使用PKCS1v15填充进行加密
+            encrypted_data = pub_key.encrypt(
+                data_bytes,
+                padding.PKCS1v15()
+            )
+
+            # 返回base64编码的加密结果
+            return base64.b64encode(encrypted_data).decode('utf-8')
+
+        except Exception as e:
+            raise Exception(f"加密失败: {str(e)}")
+
 
 class ClockInRequestParams:
     def __init__(self):
         self.token = None
-        self.entrance_year = 0
+        self.entrance_year = "0"
         self.graduate_year = datetime.now().year
         self.school_id = None
-        self.change_sign_resource = 0
+        self.change_sign_resource = "0"
         self.address = None
         self.remark = ClockInType.CLOCK_IN.value
         self.comment = ''
@@ -100,64 +113,34 @@ class ClockInRequestParams:
         self.city = None
         self.district = None
         self.address_name = None
-        self.key = "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDlYsiV3DsG+t8OFMLyhdmG2P2J4GJwmwb1rKKcDZmTxEphPiYTeFIg4IFEiqDCATAPHs8UHypphZTK6LlzANyTzl9LjQS6BYVQk81LhQ29dxyrXgwkRw9RdWaMPtcXRD4h6ovx6FQjwQlBM5vaHaJOHhEorHOSyd/deTvcS+hRSQIDAQAB"
-        self.encrypt = PythonJSEncrypt(self.key)
+        self.public_key = """-----BEGIN PUBLIC KEY-----
+                            MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDlYsiV3DsG+t8OFMLyhdmG2P2J4GJwmwb1rKKcDZmTxEphPiYTeFIg4IFEiqDCATAPHs8UHypphZTK6LlzANyTzl9LjQS6BYVQk81LhQ29dxyrXgwkRw9RdWaMPtcXRD4h6ovx6FQjwQlBM5vaHaJOHhEorHOSyd/deTvcS+hRSQIDAQAB
+                            -----END PUBLIC KEY-----"""
+        self.encrypt = PythonJSEncrypt(self.public_key)
 
     def getRequestParams(self):
         return {
             "token": self.token,
             "school_id": self.school_id,
             "entrance_year": self.entrance_year,
-            "graduate_year": self.graduate_year
+            "graduate_year": self.graduate_year,
+            "from": "app",
+            "version": "5.1.3",
+            "platform": "android"
         }
 
     def getRequestBody(self):
-        t = self._bd_decrypt(self.latitude, self.longitude)
         return {
             "change_sign_resource": self.change_sign_resource,
             "address": self.address,
             "remark": self.remark,
-            "longitude": self.encrypt.encrypt(str(t['lng'])),
-            "latitude": self.encrypt.encrypt(str(t['lat'])),
-            "platform": self.platform,
+            "latitude": self.encrypt.encrypt(self.latitude),
+            "longitude": self.encrypt.encrypt(self.longitude),
             "file": self.file,
             "province": self.province,
             "city": self.province,
-            "district": self.district,
-            "address_name": self.address_name
-        }
-
-    def _encrypt(self, latitude, longitude):
-        # 纬度，经度
-        # 要加密的经纬度数据
-        # 设置公钥
-        public_key_data = f"-----BEGIN PUBLIC KEY-----\n{self.key}\n-----END PUBLIC KEY-----"
-        public_key = rsa.PublicKey.load_pkcs1_openssl_pem(public_key_data.encode('utf-8'))
-        # 分别加密经度和纬度
-        encrypted_longitude = rsa.encrypt(str(longitude).encode(), public_key)
-        encrypted_latitude = rsa.encrypt(str(latitude).encode(), public_key)
-        # 将加密后的数据转换为base64编码
-        encrypted_longitude_base64 = base64.b64encode(encrypted_longitude)
-        encrypted_latitude_base64 = base64.b64encode(encrypted_latitude)
-        return encrypted_latitude_base64.decode('utf-8'), encrypted_longitude_base64.decode('utf-8')
-
-    def _bd_decrypt(self, t, e):
-        """
-        百度坐标解密（bd09 -> wgs84）
-        :param t: 经度（bd09）
-        :param e: 纬度（bd09）
-        :return: 解密后的经纬度字典 {'lat': 纬度, 'lng': 经度}
-        """
-        i = e - 0.0065
-        n = t - 0.006
-        r = 52.35987755982988  # 300° 弧度值
-        s = math.sqrt(i * i + n * n) - 2e-5 * math.sin(n * r)
-        o = math.atan2(n, i) - 3e-6 * math.cos(i * r)
-        a = s * math.cos(o)
-        l = s * math.sin(o)
-        return {
-            'lat': l,
-            'lng': a
+            "address_name": self.address_name,
+            "comment": ""
         }
 
 
@@ -277,13 +260,16 @@ class XixunyClient:
         config = XixunyunConfig(username, password, school_id, token, user_info)
         return cls(config)
 
-    def _post_request(self, url, query, body, formData, files, headers, retry_count=1):
+    def _post_request(self, url, query, body, formData, files, headers, retry_count=1, is_use_default_header=True):
         try:
             proxies = proxy_tool.get_proxy_config()
             logger.info(f"请求习讯云代理IP：{proxies}")
+            _headers = headers
+            if is_use_default_header:
+                _headers = {**HEADERS, **_headers}
             response = requests.post(
                 f"{self.base_url}{url}",
-                headers={**headers, **HEADERS},
+                headers=_headers,
                 json=body,
                 timeout=20,
                 proxies=proxies,
@@ -316,13 +302,16 @@ class XixunyClient:
             time.sleep(wait_time)
             return self._post_request(url, query, body, formData, files, headers, retry_count + 1)
 
-    def _get_request(self, url, query, headers, retry_count=1):
+    def _get_request(self, url, query, headers, retry_count=1, is_use_default_header=True):
         try:
             proxies = proxy_tool.get_proxy_config()
             logger.info(f"请求习讯云代理IP：{proxies}")
+            _headers = headers
+            if is_use_default_header:
+                _headers = {**HEADERS, **_headers}
             response = requests.get(
                 f"{BASE_URL}{url}",
-                headers={**headers, **HEADERS},
+                headers=_headers,
                 timeout=20,
                 proxies=proxies,
                 params=query
@@ -409,13 +398,15 @@ class XixunyClient:
     def sign_in(self, request_params: ClockInRequestParams):
         url = "/signin_rsa"
         headers = {
-            "Authorization": self.config.token
+            "User-Agent": "okhttp/3.8.0",
+            "Accept-Encoding": "gzip",
+            "Content-Type": "application/x-www-form-urlencoded"
         }
         request_params.token = self.config.token
         request_params.school_id = self.config.school_id
         params = request_params.getRequestParams()
         data = request_params.getRequestBody()
-        self._post_request(url, params, None, data, None, headers)
+        self._post_request(url, params, None, data, None, headers, is_use_default_header=False)
 
     def get_student_base_info(self):
         url = "/student/baseinfo/0"

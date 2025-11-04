@@ -2,7 +2,7 @@ import json
 
 
 class XixunyunConfig:
-    def __init__(self, username: str, password: str, school_id: str, token: str, user_info: str):
+    def __init__(self, username: str, password: str, school_id: str, token: str = None, user_info: str = None):
         self.token = token
         self.username = username
         self.password = password

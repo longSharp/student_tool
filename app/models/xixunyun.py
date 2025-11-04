@@ -21,8 +21,8 @@ class XixunyunLoginRequest(XixunyunBaseRequest):
 
 class XixunyunClockInRequest(XixunyunBaseRequest):
     remark: str
-    longitude: float
-    latitude: float
+    longitude: str
+    latitude: str
     address: str
     comment: str
     province: str

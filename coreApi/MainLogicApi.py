@@ -74,6 +74,7 @@ class ApiClient:
         """
         try:
             proxies = proxy_tool.get_proxy_config()
+            # proxies = None
             logger.info(f"请求工学云代理IP：{proxies}")
             response = requests.post(
                 f"{BASE_URL}{url}", headers=headers, json=data, timeout=20, proxies=proxies
